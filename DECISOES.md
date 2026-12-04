@@ -73,4 +73,21 @@ Este documento registra o **porquê** das escolhas técnicas de arquitetura, amb
 - **Achado por geografia (`SG_UF`):** há **forte viés regional de preenchimento** — **Sul (`82,56%`)**, **DF (`94,51%`)** e **PR (`92,46%`)** contrastam com **Nordeste (`44,91%`)**, **Norte (`47,11%`)**, **AC (`18,83%`)** e **PE (`20,53%`)**.
 - **Consequência metodológica para a Etapa 4:** além do panorama nacional, todos os testes de permanência em UTI serão **estratificados por macrorregião** e acompanhados de análise de sensibilidade por completude estadual, evitando atribuir ao Brasil inteiro um padrão dominado por Sul/Sudeste.
 
+## 11. Governança de `data/processed/*.parquet` no `.gitignore`
+- **Decisão:** Bloquear `data/processed/*.parquet` no `.gitignore` (mantendo apenas `data/processed/.gitkeep` e eventuais tabelas-resumo leves em CSV).
+- **Por quê:** A base limpa (`7,08 MB`, `523.554` hospitalizações, `38` colunas em ZSTD) é 100% determinística e reconstruída em ~2 segundos via `python -m src.sql_queries` a partir de `data/raw/`. Evitar binários intermediários no Git mantém o histórico enxuto, rápido para clonar em qualquer computador e aderente às boas práticas de Engenharia de Dados.
+
+## 12. Inferência Não Paramétrica, Tamanhos de Efeito e Bootstrap (`src/stats_tests.py`)
+- **Decisão:** Usar testes não paramétricos (**Kruskal-Wallis**, **Mann-Whitney U**), **Qui-quadrado de independência**, correção de **Holm-Bonferroni** para múltiplos testes, medidas explícitas de **tamanho de efeito** ($\varepsilon^2$, *Cliff's delta* exato a partir de $U$, *Cramér's V*) e **IC 95% via bootstrap (2.000 reamostragens em lotes)**.
+- **Por quê:**
+  - O diagnóstico formal rejeita normalidade com folga (`assimetria = +4,28`, `curtose = +29,18`, Shapiro-Wilk `W = 0,628`, `p = 7,3e-74`), invalidando ANOVA/teste-t clássicos.
+  - Em amostras grandes (`N = 90.146` internações em UTI), diferenças clinicamente irrelevantes geram `p < 0,001`. Reportar **tamanho de efeito** junto ao p-valor ajustado separa relevância estatística de relevância operacional (ex.: H1 tem `p = 3,1e-18`, mas *Cliff's delta* máximo de `0,042` — negligível individualmente).
+  - O bootstrap vetorizado em lotes (`batch_size = 200`) calcula 2.000 reamostragens sem alocar centenas de megabytes em RAM.
+
+## 13. Dimensionamento de Leitos-Dia (Média vs Mediana) e Refinamento Científico de H1, H2 e H3
+- **Média vs Mediana em capacidade hospitalar (H1):** A **mediana (`5–6 dias`)** descreve o paciente típico (robusta à cauda longa), mas pela **linearidade da esperança** o consumo total de **leitos-dia** é $\text{Volume UTI} \times \text{Média LOS}$. Aplicando o teto operacional de **85% de ocupação**, o Outono exige **`+1.154` leitos ativos de UTI (+65,4%)** frente ao Verão (`2.918` vs `1.764`), e a decomposição logarítmica prova que **`92,1%`** do choque vem do volume (`+59,0%`) e **`7,9%`** da permanência (`+4,0%`).
+- **Sensibilidade ao viés geográfico (H2):** Não houve correlação significativa entre completude estadual e permanência média (**Spearman $\rho = +0{,}097$, $p = 0{,}630$**), e a pós-estratificação pelo volume real de UTI de cada UF deslocou a média Brasil em apenas **`-0,043 dias` (~1 hora)**. Ainda assim, no corte $\ge 60\%$ de completude apenas **RR** representa o Norte, reforçando transparência metodológica.
+- **Refinamento do risco competitivo em idosos (H3):** Ao estratificar `60–79` vs `80+` anos por desfecho, descobrimos que adultos `40+` que vão a óbito ficam **mais** tempo em UTI que os curados (`+1` a `+2` dias na mediana), e que `80+` ficam `1` dia a menos na mediana (`~2,2–2,4` dias a menos na média) **tanto** entre curados quanto entre óbitos — refutando a hipótese simplista de que o encurtamento seria causado apenas por óbito precoce.
+
+
 
