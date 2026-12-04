@@ -89,5 +89,12 @@ Este documento registra o **porquê** das escolhas técnicas de arquitetura, amb
 - **Sensibilidade ao viés geográfico (H2):** Não houve correlação significativa entre completude estadual e permanência média (**Spearman $\rho = +0{,}097$, $p = 0{,}630$**), e a pós-estratificação pelo volume real de UTI de cada UF deslocou a média Brasil em apenas **`-0,043 dias` (~1 hora)**. Ainda assim, no corte $\ge 60\%$ de completude apenas **RR** representa o Norte, reforçando transparência metodológica.
 - **Refinamento do risco competitivo em idosos (H3):** Ao estratificar `60–79` vs `80+` anos por desfecho, descobrimos que adultos `40+` que vão a óbito ficam **mais** tempo em UTI que os curados (`+1` a `+2` dias na mediana), e que `80+` ficam `1` dia a menos na mediana (`~2,2–2,4` dias a menos na média) **tanto** entre curados quanto entre óbitos — refutando a hipótese simplista de que o encurtamento seria causado apenas por óbito precoce.
 
+## 14. Testes Automatizados com Base Sintética e CI no GitHub Actions (`tests/test_pipeline.py` + `.github/workflows/ci.yml`)
+- **Decisão:** Construir uma suíte `pytest` com uma mini-base sintética em Parquet gerada em `tmp_path` (incluindo anomalias controladas: não hospitalizados, data de internação absurda, idade negativa em meses, UTI sem saída e outlier `>180 dias`) e executá-la automaticamente no GitHub Actions em Python 3.11 a cada `push`/`pull_request`.
+- **Por quê:**
+  - Evita baixar ~43 MB do servidor governamental a cada commit no CI (o que tornaria os testes lentos e frágeis a instabilidades externas).
+  - Garante regressão zero na camada SQL (DuckDB), na proteção por *whitelist* contra SQL injection, nas fórmulas estatísticas (*Cliff's delta* exato, correção de Holm, decomposição logarítmica somando 100%) e na **regra de portabilidade** (teste explícito garantindo ausência de caminhos fixos `C:\Users` em `src/`).
+
+
 
 
