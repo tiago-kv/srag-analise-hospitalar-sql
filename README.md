@@ -2,7 +2,7 @@
 
 Projeto de Ciência de Dados com dados públicos reais do **OpenDATASUS (Síndrome Respiratória Aguda Grave — SRAG)**, utilizando **Parquet**, consultas **SQL analíticas via DuckDB** em Python e **testes estatísticos de hipótese** para investigar padrões sazonais de internação e tempo de permanência em UTI.
 
-> **Status:** Etapa 1 — Estrutura inicial e configuração de ambiente concluídas.
+> **Status:** Etapa 2 — Ambiente configurado, ingestão portátil (SRAG 2023–2024 em Parquet) e validação via DuckDB concluídas.
 
 ## Estrutura do Projeto
 
@@ -27,6 +27,9 @@ srag-analise-hospitalar-sql/
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 2. Instalar dependências (na etapa de pacotes)
-pip install -r requirements.txt
+# 2. Instalar dependências
+pip install --use-feature=truststore -r requirements.txt
+
+# 3. Baixar os dados públicos do OpenDATASUS (SRAG 2023 e 2024 em Parquet)
+python -m src.download_data --anos 2023 2024
 ```

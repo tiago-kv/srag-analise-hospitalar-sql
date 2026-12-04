@@ -1,1 +1,20 @@
-# Dependências serão definidas e fixadas na próxima etapa antes da instalação no .venv.
+# Ingestão HTTP e certificados nativos do sistema operacional
+requests==2.34.2
+truststore==0.10.5
+
+# Armazenamento colunar e motor SQL analítico
+pyarrow==26.0.1
+duckdb==2.0.1
+pandas==3.1.2
+
+# Estatística inferencial e testes de hipótese
+scipy==1.17.1
+statsmodels==0.15.0
+
+# Visualização
+matplotlib==3.11.2
+seaborn==0.13.2
+
+# Notebooks interativos
+ipykernel==7.4.0
+jupyter==1.1.1
