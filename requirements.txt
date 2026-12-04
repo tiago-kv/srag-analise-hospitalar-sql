@@ -1,0 +1,1 @@
+# Dependências serão definidas e fixadas na próxima etapa antes da instalação no .venv.

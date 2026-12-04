@@ -1,0 +1,50 @@
+# Ambiente virtual
+.venv/
+venv/
+env/
+ENV/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Dados brutos (nunca versionar — manter apenas .gitkeep para estrutura)
+data/raw/*
+!data/raw/.gitkeep
+
+# Arquivos pesados de modelo (hospedar no Hugging Face Hub, nunca no Git)
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx
+
+# Bancos locais temporários do DuckDB
+*.duckdb
+*.duckdb.wal
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
