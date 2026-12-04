@@ -54,3 +54,23 @@ Este documento registra o **porquê** das escolhas técnicas de arquitetura, amb
   - **Consistência de schema:** `194` colunas idênticas e `0` divergências de tipo entre 2023 e 2024; campos de data (`DT_NOTIFIC`, `DT_SIN_PRI`, `DT_INTERNA`, `DT_ENTUTI`, `DT_SAIDUTI`, `DT_EVOLUCA`) já vêm tipados nativamente como `TIMESTAMP`.
   - **Alerta de qualidade já mapeado para a EDA:** das `149.887` internações em UTI (`75.007` em 2023 + `74.880` em 2024), `90.791` (~60,6%) possuem `DT_ENTUTI` e `DT_SAIDUTI` completas. Na Etapa 3 investigaremos se os ~39,4% ausentes têm padrão sistemático (ex.: óbito rápido, transferência ou preenchimento desigual por UF/mês) para evitar viés nas conclusões estatísticas.
 
+## 8. Camada SQL Analítica Modular (`src/config.py` + `src/sql_queries.py`) e Base Tratada em Parquet ZSTD
+- **Decisão:** Centralizar caminhos relativos (`pathlib`), constantes de limpeza e dicionários oficiais do SIVEP-Gripe em `src/config.py`, e encapsular todo o ETL e consultas analíticas DuckDB (CTEs + `WINDOW FUNCTIONS`: média móvel 3m, `LAG` MoM/YoY, índice sazonal por partição, `DENSE_RANK` de picos e `PERCENTILE_CONT`) em `src/sql_queries.py`, exportando `data/processed/srag_hospitalar_2023_2024.parquet` com compressão ZSTD.
+- **Por quê:**
+  - Mantém os notebooks (`01_eda.ipynb`, `02_model.ipynb`) limpos e focados em storytelling/decisão, enquanto a lógica SQL permanece reutilizável, versionável e testável em `src/`.
+  - A validação por *whitelist* em consultas parametrizadas (`ALLOWED_GROUP_COLUMNS`) previne injeção SQL.
+  - Selecionar apenas as colunas analíticas relevantes e comprimir com ZSTD reduziu o armazenamento de `43,34 MB` (bruto, 194 colunas) para **`7,08 MB`** (`523.554` hospitalizados com flags de auditoria).
+
+## 9. Regras Explícitas de Limpeza e Preservação de Flags de Auditoria
+- **Decisão:** Nunca descartar anomalias silenciosamente — criar flags booleanas explícitas na base tratada (`flag_dt_interna_valida`, `flag_interna_antes_sintomas`, `flag_idade_valida`, `flag_uti_datas_completas`, `flag_uti_ano_invalido`, `flag_uti_outlier_extremo`, `flag_uti_valida`).
+- **Principais correções aplicadas e auditadas:**
+  - **Normalização de idade (`TP_IDADE` + `NU_IDADE_N`):** conversão obrigatória de dias (`'1'` → `/365.25`), meses (`'2'` → `/12`) e anos (`'3'`), evitando o erro clássico de confundir lactentes em meses com crianças em anos; apenas `15` registros (`<0,01%`) apresentaram idade negativa/implausível.
+  - **Datas de internação (`DT_INTERNA`):** `515.323` (`98,43%`) são válidas em `2023-01-01` a `2024-12-31`; foram auditados `7.108` nulos (`1,36%`), `1.123` datas fora da janela/erros de digitação (incluindo anos `2102` a `7202`) e `5.058` casos (`0,97%`) com internação anterior ao início dos sintomas (possível infecção nosocomial/digitação).
+  - **Permanência em UTI (`dias_uti_limpo`):** intervalo clínico-operacional `0 <= dias_uti <= 180` com `DT_ENTUTI` entre `2023-01-01` e `2025-03-31`, removendo `29` erros de ano na entrada (`2020/2021`) e `42` outliers acima de 180 dias (até `997 dias`, típico erro "+1 ano" na digitação da saída), preservando **`90.146` internações em UTI** (`99,92%` das fichas com ambas as datas).
+
+## 10. Diagnóstico de Viés nos ~39,1% de Datas de UTI Ausentes (`EVOLUCAO` e `SG_UF`)
+- **Achado por desfecho (`EVOLUCAO`):** entre casos **encerrados**, a completude é muito estável — **Cura (`63,94%`)**, **Óbito por SRAG (`65,96%`)** e **Óbito outras causas (`64,10%`)**. A ausência concentra-se em fichas **sem encerramento (`9,48%` completas)** e **ignoradas (`23,06%`)**, indicando censura administrativa à direita (falta de digitação da data de saída) e **não** viés severo de sobrevivência entre cura e óbito.
+- **Achado por geografia (`SG_UF`):** há **forte viés regional de preenchimento** — **Sul (`82,56%`)**, **DF (`94,51%`)** e **PR (`92,46%`)** contrastam com **Nordeste (`44,91%`)**, **Norte (`47,11%`)**, **AC (`18,83%`)** e **PE (`20,53%`)**.
+- **Consequência metodológica para a Etapa 4:** além do panorama nacional, todos os testes de permanência em UTI serão **estratificados por macrorregião** e acompanhados de análise de sensibilidade por completude estadual, evitando atribuir ao Brasil inteiro um padrão dominado por Sul/Sudeste.
+
+

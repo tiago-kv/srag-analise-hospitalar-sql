@@ -13,6 +13,9 @@ ENV/
 data/raw/*
 !data/raw/.gitkeep
 
+# Dados processados pesados em Parquet (reproduzíveis em segundos via src/sql_queries.py)
+data/processed/*.parquet
+
 # Arquivos pesados de modelo (hospedar no Hugging Face Hub, nunca no Git)
 *.pkl
 *.joblib
