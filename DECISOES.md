@@ -1,6 +1,6 @@
-# Registro de Decisões Técnicas — SRAG Análise Hospitalar (SQL + Estatística)
+# Decisões Técnicas — SRAG Análise Hospitalar
 
-Este documento registra o **porquê** das escolhas técnicas de arquitetura, ambiente e modelagem analítica do projeto, facilitando manutenção futura e explicações em entrevistas técnicas.
+Por que cada escolha de arquitetura, ambiente e análise foi feita. Serve de referência para manutenção e para quem quiser reaproveitar o pipeline.
 
 ---
 
@@ -10,7 +10,7 @@ Este documento registra o **porquê** das escolhas técnicas de arquitetura, amb
   - `data/raw/` guarda os dados brutos exatamente como baixados do OpenDATASUS (princípio da imutabilidade: nunca sobrescrever a fonte original).
   - `data/processed/` guarda dados tratados, filtrados ou agregados prontos para análise/visualização.
   - `notebooks/` fica reservado para exploração (`01_eda.ipynb`) e modelagem/testes (`02_model.ipynb`), enquanto lógica reutilizável (download, limpeza, queries SQL e utilitários) vai para `src/`.
-  - `reports/figures/` armazena gráficos exportados em alta resolução para o `README.md` e para o site de portfólio no GitHub Pages.
+  - `reports/figures/` armazena gráficos exportados em alta resolução para o `README.md` .
   - `.gitkeep` é usado em pastas inicialmente vazias porque o Git não rastreia diretórios sem arquivos — assim, ao clonar o projeto em outro computador, a árvore inteira já nasce pronta.
 
 ## 2. Governança de Repositório (`.gitignore` antes de dados e dependências)
@@ -18,12 +18,11 @@ Este documento registra o **porquê** das escolhas técnicas de arquitetura, amb
 - **Por quê:**
   - Evita poluir o histórico do Git com arquivos grandes ou binários (que inflam o repositório permanentemente mesmo após exclusão posterior).
   - Impede vazamento acidental de credenciais (`.env`).
-  - Segue a arquitetura do portfólio: código e documentação no GitHub; artefatos pesados de modelo (quando existirem em projetos futuros) no Hugging Face Hub.
 
 ## 3. Portabilidade entre Computadores (`.venv` com Python 3.11 + `pathlib`)
 - **Decisão:** Criar ambiente virtual isolado (`.venv`) usando **Python 3.11** (instalação oficial dedicada) em vez do ambiente base do Anaconda (Python 3.13), e usar exclusivamente caminhos relativos com `pathlib` em todo código Python e notebook.
 - **Por quê:**
-  - Isolar dependências por projeto evita conflitos de versão entre diferentes projetos do portfólio ("funciona na minha máquina").
+  - Isolar dependências por projeto evita conflitos de versão entre projetos diferentes ("funciona na minha máquina").
   - O Python 3.11 possui maturidade máxima de *wheels* pré-compilados no ecossistema de Ciência de Dados no Windows (DuckDB, PyArrow, SciPy, Pandas, Statsmodels), evitando falhas de compilação comuns em versões recém-lançadas.
   - Usar `pathlib` com caminhos relativos a partir da raiz do projeto garante que o repositório rode em qualquer PC (Windows, Linux ou GitHub Actions) sem alterar uma única linha de código.
 
@@ -37,7 +36,7 @@ Este documento registra o **porquê** das escolhas técnicas de arquitetura, amb
 ## 5. Gestão de Dependências (`requirements.txt` enxuto + `truststore`)
 - **Decisão:** Registrar em `requirements.txt` apenas as **11 dependências diretas** do projeto com versões exatas testadas (`requests`, `truststore`, `pyarrow`, `duckdb`, `pandas`, `scipy`, `statsmodels`, `matplotlib`, `seaborn`, `ipykernel`, `jupyter`), em vez de despejar todo o `pip freeze`, e utilizar `truststore` (e `pip --use-feature=truststore`) para HTTPS.
 - **Por quê:**
-  - Um `requirements.txt` focado nas dependências diretas facilita leitura por recrutadores, manutenção e portabilidade entre Windows e Linux (evitando travar pacotes específicos de sistema operacional como `pywinpty` ou `colorama`).
+  - Um `requirements.txt` focado nas dependências diretas facilita leitura, manutenção e portabilidade entre Windows e Linux (evitando travar pacotes específicos de sistema operacional como `pywinpty` ou `colorama`).
   - Em ambientes Windows com inspeção TLS corporativa/antivírus, o bundle padrão `certifi` do Python pode rejeitar cadeias de certificados válidas instaladas no sistema operacional. Usar `truststore` delega a verificação ao repositório nativo de certificados do SO — mantendo **segurança TLS ativa** (`verify=True`), nunca recorrendo à prática insegura de desabilitar verificação SSL.
 
 ## 6. Ingestão Resiliente, Atômica e Rastreável (`src/download_data.py`)
