@@ -79,10 +79,11 @@ srag-analise-hospitalar-sql/
 │   ├── 01_eda.ipynb           # Auditoria de qualidade, viés de ausência e EDA completa
 │   └── 02_model.ipynb         # Testes H1–H3, sensibilidade e capacidade de leitos-dia
 ├── reports/figures/           # Gráficos gerados pelos notebooks
+├── sql/                       # Consultas DuckDB em arquivos .sql (ETL, CTEs e WINDOW FUNCTIONS)
 ├── src/
 │   ├── config.py              # Caminhos relativos (pathlib) e dicionários SIVEP-Gripe
 │   ├── download_data.py       # Ingestão resiliente em streaming + escrita atômica + SHA-256
-│   ├── sql_queries.py         # ETL DuckDB (Bronze → Silver) + queries CTE/WINDOW FUNCTIONS
+│   ├── sql_queries.py         # Orquestração DuckDB carregando as queries de sql/
 │   └── stats_tests.py         # Motor estatístico não paramétrico, bootstrap e leitos-dia
 ├── tests/
 │   └── test_pipeline.py       # Suíte pytest com mini-base sintética + teste de portabilidade
